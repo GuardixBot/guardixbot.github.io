@@ -3,7 +3,7 @@ window.GUARDIX = {
   name: "Guardix",
   publisher: "AmZz",                                  // pseudo affiché dans les pages légales
   email: "guardix-bot-support@proton.me",
-  invite: "",                                         // lien « Add to Discord » (Portail développeur > OAuth2 > URL Generator)
+  invite: "https://discord.com/oauth2/authorize?client_id=1578854933762154556&permissions=2617764950&integration_type=0&scope=bot+applications.commands",                                         // lien « Add to Discord » (Portail développeur > OAuth2 > URL Generator)
   support: "",                                        // lien d'invitation du serveur de support
   updated: "26/12/2026"
 };
