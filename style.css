@@ -90,3 +90,5 @@ footer .fl{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:14px}footer small{
 @media(max-width:700px){.crow{grid-template-columns:1fr}.crow em{display:none}}
 
 nav.top .wrap,footer .wrap{max-width:none;padding-left:32px;padding-right:32px}
+
+.vidbox{max-width:900px;margin:0 auto}.vid{width:100%;border-radius:16px;border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.45);background:#000;display:block}
