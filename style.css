@@ -123,3 +123,6 @@ footer .fl{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:14px}footer small{
  body.menu .menu{position:static;display:block;box-shadow:none;border:0;background:none;padding:0 0 0 12px}
  .hero .wrap{padding-top:44px;padding-bottom:56px}section{padding:64px 0}.right .btn{display:none}.win{grid-template-columns:1fr}.win .side{display:none}}
 @media(max-width:620px){.grid{grid-template-columns:1fr}.crow{grid-template-columns:1fr}.crow em{display:none}nav.top .wrap{gap:12px;padding:0 18px}}
+
+.flag{width:20px;height:14px;object-fit:cover;border-radius:3px;vertical-align:-2px;margin-right:9px;box-shadow:0 0 0 1px rgba(255,255,255,.18)}.ddb .flag{margin-right:7px}
+.stars{position:relative;overflow:hidden}.stars>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}.stars>.wrap{position:relative;z-index:1}

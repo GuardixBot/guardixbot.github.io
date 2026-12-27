@@ -6,8 +6,31 @@
     document.documentElement.lang = l; try{ localStorage.setItem("lang", l); }catch(e){}
     document.querySelectorAll("[data-l]").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-l")===l); });
     document.querySelectorAll(".cur-lang").forEach(function(e){ e.textContent = l.toUpperCase(); });
+    document.querySelectorAll(".cur-flag").forEach(function(e){ e.src = "flag-"+l+".svg"; });
   }
   function fmt(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); }   // 11 173 (espace fine)
+  function sky(){   // étoiles qui scintillent + étoiles filantes, dans les sections sombres
+    var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.querySelectorAll(".stars").forEach(function(box){
+      var cv=document.createElement("canvas"), cx=cv.getContext("2d"); if(!cx) return;
+      box.insertBefore(cv, box.firstChild); var W=0,H=0,stars=[],shoot=null,next=performance.now()+2500,vis=true;
+      function size(){ var r=box.getBoundingClientRect(), d=Math.min(window.devicePixelRatio||1,2); W=r.width; H=r.height; cv.width=W*d; cv.height=H*d; cx.setTransform(d,0,0,d,0,0);
+        var n=Math.round(W*H/9000); stars=[]; for(var i=0;i<n;i++) stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.3+.3,p:Math.random()*6.28,s:Math.random()*1.4+.4}); }
+      function draw(t){
+        cx.clearRect(0,0,W,H);
+        for(var i=0;i<stars.length;i++){ var a=stars[i], o=reduce?.7:.35+.65*(.5+.5*Math.sin(t/1000*a.s+a.p)); cx.globalAlpha=o; cx.fillStyle="#fff"; cx.beginPath(); cx.arc(a.x,a.y,a.r,0,6.283); cx.fill(); }
+        if(!reduce){
+          if(!shoot && t>next){ shoot={x:Math.random()*W*.8+W*.2,y:Math.random()*H*.4,l:0}; next=t+4000+Math.random()*6000; }
+          if(shoot){ shoot.l+=.018; var k=shoot.l, x=shoot.x-k*420, y=shoot.y+k*260, g=cx.createLinearGradient(x,y,x+110,y-68); g.addColorStop(0,"rgba(255,255,255,"+(1-k)+")"); g.addColorStop(1,"rgba(255,255,255,0)");
+            cx.globalAlpha=1; cx.strokeStyle=g; cx.lineWidth=1.6; cx.beginPath(); cx.moveTo(x,y); cx.lineTo(x+110,y-68); cx.stroke(); if(k>=1) shoot=null; }
+        }
+      }
+      function loop(t){ if(vis) draw(t); if(!reduce) requestAnimationFrame(loop); }
+      size(); window.addEventListener("resize", size);
+      if("IntersectionObserver" in window) new IntersectionObserver(function(e){ vis=e[0].isIntersecting; }).observe(box);
+      requestAnimationFrame(loop);
+    });
+  }
   setLang(lang);
   document.addEventListener("DOMContentLoaded", function(){
     setLang(lang);
@@ -33,6 +56,7 @@
         box.style.display="";
       }).catch(function(){});
     }
+    sky();
     var nav=document.getElementById("burger"); if(nav) nav.onclick=function(){ document.body.classList.toggle("menu"); };
   });
 })();
