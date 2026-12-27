@@ -92,3 +92,5 @@ footer .fl{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:14px}footer small{
 nav.top .wrap,footer .wrap{max-width:none;padding-left:32px;padding-right:32px}
 
 .vidbox{max-width:900px;margin:0 auto}.vid{width:100%;border-radius:16px;border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.45);background:#000;display:block}
+
+.live{margin-top:18px;color:var(--mut);font-size:14px;display:flex;gap:6px;align-items:center}.live b{color:#fff}.live .dot{width:8px;height:8px;border-radius:50%;background:#3BA55D;box-shadow:0 0 0 4px rgba(59,165,93,.2);margin-right:4px}

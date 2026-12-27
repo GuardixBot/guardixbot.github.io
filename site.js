@@ -17,6 +17,13 @@
       else { el.textContent = v || ""; }
     });
     document.querySelectorAll("[data-soon]").forEach(function(el){ if(C.invite) el.style.display="none"; });
+    if(C.api){   // compteur public : n'apparaît que si l'API répond
+      fetch(C.api.replace(/\/$/,"")+"/api/stats").then(function(r){return r.json();}).then(function(d){
+        var box=document.getElementById("live"); if(!box||!d||!(d.servers>0)) return;
+        document.getElementById("n-servers").textContent=d.servers; document.getElementById("n-members").textContent=d.members.toLocaleString();
+        box.style.display="";
+      }).catch(function(){});
+    }
     var nav=document.getElementById("burger"); if(nav) nav.onclick=function(){ document.body.classList.toggle("menu"); };
   });
 })();
