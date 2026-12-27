@@ -17,6 +17,9 @@
       else { el.textContent = v || ""; }
     });
     document.querySelectorAll("[data-soon]").forEach(function(el){ if(C.invite) el.style.display="none"; });
+    document.querySelectorAll("[data-api-path]").forEach(function(el){   // lien vers le dashboard : seulement si le serveur web est configuré
+      if(C.api){ el.href=C.api.replace(/\/$/,"")+el.getAttribute("data-api-path"); } else { el.style.display="none"; }
+    });
     if(C.api){   // compteur public : n'apparaît que si l'API répond
       fetch(C.api.replace(/\/$/,"")+"/api/stats").then(function(r){return r.json();}).then(function(d){
         var box=document.getElementById("live"); if(!box||!d||!(d.servers>0)) return;
