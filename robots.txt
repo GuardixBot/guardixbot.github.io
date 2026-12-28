@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://guardixbot.github.io/sitemap.xml
