@@ -8,5 +8,5 @@ window.GUARDIX = {
   api: "https://guardix.duckdns.org",                                            // adresse du serveur web du bot (ex : https://guardix.duckdns.org) : active le compteur
   topgg: "https://top.gg/bot/1578854933762154556",    // fiche Top.gg
   servers: [],                                      // noms de serveurs qui ONT ACCEPTÉ d'être cités (bandeau défilant ; vide = caché)
-  updated: "30/12/2026"
+  updated: "01/01/2027"
 };
