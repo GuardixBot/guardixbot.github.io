@@ -1,9 +1,20 @@
 (function(){
-  var C = window.GUARDIX || {}, LANGS = ["en","fr","es"];
+  var C = window.GUARDIX || {}, LANGS = ["en","fr","es","pt","ar","it"];
   var saved = null; try{ saved = localStorage.getItem("lang"); }catch(e){}
-  var lang = LANGS.indexOf(saved) > -1 ? saved : "en";           // anglais par défaut
+  var nav2 = ((navigator.language||"en")+"").slice(0,2).toLowerCase();
+  var lang = LANGS.indexOf(saved) > -1 ? saved : (LANGS.indexOf(nav2) > -1 ? nav2 : "en");   // langue du navigateur, sinon anglais
+  function fallbackLang(l){   // texte absent dans la langue choisie : on montre l'anglais
+    try{
+      document.querySelectorAll("body .fb").forEach(function(e){ e.classList.remove("fb"); });
+      if(l==="en"||l==="fr"||l==="es") return;
+      document.querySelectorAll('body [lang="en"]').forEach(function(e){
+        var p=e.parentNode, has=false; for(var i=0;i<p.children.length;i++){ if(p.children[i].getAttribute("lang")===l){ has=true; break; } }
+        if(!has) e.classList.add("fb");
+      });
+    }catch(x){}
+  }
   function setLang(l){
-    document.documentElement.lang = l; try{ localStorage.setItem("lang", l); }catch(e){}
+    document.documentElement.lang = l; document.documentElement.dir = (l==="ar") ? "rtl" : "ltr"; fallbackLang(l); try{ localStorage.setItem("lang", l); }catch(e){}
     document.querySelectorAll("[data-l]").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-l")===l); });
     document.querySelectorAll(".cur-lang").forEach(function(e){ e.textContent = l.toUpperCase(); });
     document.querySelectorAll(".cur-flag").forEach(function(e){ e.src = "flag-"+l+".svg"; });
@@ -55,6 +66,35 @@
         if(d.people>0){ document.getElementById("n-members").textContent=fmt(d.people); } else { var mw=document.getElementById("m-wrap"); if(mw) mw.style.display="none"; }   // « joueurs » = personnes différentes ; sans ce chiffre exact, on n'affiche que les serveurs
         box.style.display="";
       }).catch(function(){});
+    }
+
+    document.querySelectorAll('a.btn[data-cfg="invite"]').forEach(function(a){ a.classList.add("add"); });
+    document.querySelectorAll('a.btn[data-api-path="/dashboard"]').forEach(function(a){ a.classList.add("dash"); });
+    document.querySelectorAll('a.btn[data-api-path="/wheel"]').forEach(function(a){ a.classList.add("spin"); });
+    var box=document.getElementById("strack");
+    if(box){
+      var fb=[{name:"Guardix",icon:"logo.png"},{name:"Paradox"},{name:"France Stumble Cups"}];
+      var fmtn=function(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,"\u202f"); };
+      var mem={en:"members",fr:"membres",es:"miembros",pt:"membros",ar:"عضو",it:"membri"};
+      var build=function(list){
+        var one=list.map(function(g){
+          var a=document.createElement("div"); a.className="scard";
+          var im; if(g.icon){ im=document.createElement("img"); im.src=g.icon; im.alt=""; im.loading="lazy"; } else { im=document.createElement("div"); im.className="sav"; im.textContent=(g.name||"?").trim().charAt(0).toUpperCase(); }
+          var t=document.createElement("div"), b=document.createElement("b"); b.textContent=g.name; t.appendChild(b);
+          if(g.members>0){ var sm=document.createElement("small"); sm.setAttribute("data-n",g.members); sm.textContent=fmtn(g.members)+" "+(mem[document.documentElement.lang]||mem.en); t.appendChild(sm); }
+          a.appendChild(im); a.appendChild(t); return a; });
+        var reps=Math.max(2,Math.ceil(2400/Math.max(1,one.length*220)));
+        var half=document.createDocumentFragment();
+        for(var r=0;r<reps;r++) list.forEach(function(g,i){ half.appendChild(one[i].cloneNode(true)); });
+        box.innerHTML=""; box.appendChild(half.cloneNode(true)); box.appendChild(half);
+        box.style.animationDuration=Math.max(24,reps*list.length*4)+"s";
+      };
+      build(fb);
+      if(C.api){ fetch(C.api.replace(/\/$/,"")+"/api/showcase").then(function(r){return r.json();}).then(function(d){
+        var L=(d&&d.servers)||[]; if(!Array.isArray(L)||!L.length) return;
+        build(L.map(function(g){ return {name:g.name,icon:g.icon||g.icon_url||"",members:g.member_count||g.members||0}; }));
+      }).catch(function(){}); }
+      new MutationObserver(function(){ box.querySelectorAll("small[data-n]").forEach(function(sm){ sm.textContent=fmtn(sm.getAttribute("data-n"))+" "+(mem[document.documentElement.lang]||mem.en); }); }).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
     }
     sky();
     
