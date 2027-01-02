@@ -55,6 +55,7 @@
       else if(el.tagName==="A"){ if(v){ el.href=v; } else { el.style.display="none"; } }
       else { el.textContent = v || ""; }
     });
+    document.querySelectorAll("[data-mail]").forEach(function(a){ if(C.email) a.href="mailto:"+C.email; else a.style.display="none"; });
     document.querySelectorAll("[data-soon]").forEach(function(el){ if(C.invite) el.style.display="none"; });
     document.querySelectorAll("[data-api-path]").forEach(function(el){   // lien vers le dashboard : seulement si le serveur web est configuré
       if(C.api){ el.href=C.api.replace(/\/$/,"")+el.getAttribute("data-api-path"); } else { el.style.display="none"; }
@@ -64,7 +65,7 @@
         var box=document.getElementById("live"); if(!box||!d||!(d.servers>0)) return;
         document.getElementById("n-servers").textContent=fmt(d.servers);
         if(d.people>0){ document.getElementById("n-members").textContent=fmt(d.people); } else { var mw=document.getElementById("m-wrap"); if(mw) mw.style.display="none"; }   // « joueurs » = personnes différentes ; sans ce chiffre exact, on n'affiche que les serveurs
-        box.style.display="";
+        box.classList.remove("wait");
       }).catch(function(){});
     }
 
@@ -74,14 +75,17 @@
     var box=document.getElementById("strack");
     if(box){
       var fb=[{name:"Guardix",icon:"logo.png"},{name:"Paradox"},{name:"France Stumble Cups"}];
-      var fmtn=function(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,"\u202f"); };
-      var mem={en:"members",fr:"membres",es:"miembros",pt:"membros",ar:"عضو",it:"membri"};
+      var mem={en:"members",fr:"membres",es:"miembros",pt:"membros",ar:"عضو",it:"membri"}, onl={en:"online",fr:"en ligne",es:"en línea",pt:"online",ar:"متصل",it:"online"};
+      var label=function(sm){ var l=document.documentElement.lang, o=+sm.getAttribute("data-o"), n=+sm.getAttribute("data-n");
+        sm.textContent=""; if(o>0){ sm.appendChild(document.createElement("i")); sm.appendChild(document.createTextNode(fmt(o)+" "+(onl[l]||onl.en)+" · ")); }
+        sm.appendChild(document.createTextNode(fmt(n)+" "+(mem[l]||mem.en))); };
       var build=function(list){
         var one=list.map(function(g){
-          var a=document.createElement("div"); a.className="scard";
-          var im; if(g.icon){ im=document.createElement("img"); im.src=g.icon; im.alt=""; im.loading="lazy"; } else { im=document.createElement("div"); im.className="sav"; im.textContent=(g.name||"?").trim().charAt(0).toUpperCase(); }
+          var link=/^https:\/\/discord\.gg\/[\w-]+$/.test(g.invite||""), a=document.createElement(link?"a":"div"); a.className="scard";
+          if(link){ a.href=g.invite; a.target="_blank"; a.rel="noopener"; }
+          var im; if(g.icon){ im=document.createElement("img"); im.src=g.icon; im.alt=""; } else { im=document.createElement("div"); im.className="sav"; im.textContent=(g.name||"?").trim().charAt(0).toUpperCase(); }
           var t=document.createElement("div"), b=document.createElement("b"); b.textContent=g.name; t.appendChild(b);
-          if(g.members>0){ var sm=document.createElement("small"); sm.setAttribute("data-n",g.members); sm.textContent=fmtn(g.members)+" "+(mem[document.documentElement.lang]||mem.en); t.appendChild(sm); }
+          if(g.members>0){ var sm=document.createElement("small"); sm.setAttribute("data-n",g.members); sm.setAttribute("data-o",g.online||0); label(sm); t.appendChild(sm); }
           a.appendChild(im); a.appendChild(t); return a; });
         var reps=Math.max(2,Math.ceil(2400/Math.max(1,one.length*220)));
         var half=document.createDocumentFragment();
@@ -92,9 +96,9 @@
       build(fb);
       if(C.api){ fetch(C.api.replace(/\/$/,"")+"/api/showcase").then(function(r){return r.json();}).then(function(d){
         var L=(d&&d.servers)||[]; if(!Array.isArray(L)||!L.length) return;
-        build(L.map(function(g){ return {name:g.name,icon:g.icon||g.icon_url||"",members:g.member_count||g.members||0}; }));
+        build(L.map(function(g){ return {name:g.name,icon:g.icon||g.icon_url||"",members:g.member_count||g.members||0,online:g.online||0,invite:g.invite||""}; }));
       }).catch(function(){}); }
-      new MutationObserver(function(){ box.querySelectorAll("small[data-n]").forEach(function(sm){ sm.textContent=fmtn(sm.getAttribute("data-n"))+" "+(mem[document.documentElement.lang]||mem.en); }); }).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+      new MutationObserver(function(){ box.querySelectorAll("small[data-n]").forEach(label); }).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
     }
     sky();
     
@@ -105,8 +109,6 @@
   var C = window.GUARDIX || {}, api = C.api ? C.api.replace(/\/$/,"") : "";
   function $(s,r){ return (r||document).querySelector(s); } function $$(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
   function fmt(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); }
-  function countUp(el, to){ var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches; if(reduce||!to){ el.textContent=fmt(to); return; }
-    var t0=null; function step(t){ if(!t0) t0=t; var k=Math.min((t-t0)/1100,1), v=Math.round(to*(1-Math.pow(1-k,3))); el.textContent=fmt(v); if(k<1) requestAnimationFrame(step); } requestAnimationFrame(step); }
   function init(){
     /* thème clair / sombre */
     $$(".theme").forEach(function(b){ b.onclick=function(){ var cur=document.documentElement.getAttribute("data-theme")==="light"?"dark":"light"; document.documentElement.setAttribute("data-theme",cur); try{ localStorage.setItem("theme",cur); }catch(e){} }; });
@@ -124,7 +126,7 @@
     $$(".dtab").forEach(function(b){ b.onclick=function(){ var k=b.getAttribute("data-demo"); $$(".dtab").forEach(function(x){ x.classList.toggle("on",x===b); }); $$(".dpane").forEach(function(p){ p.classList.toggle("on",p.getAttribute("data-pane")===k); }); }; });
     /* démo : war */
     var us=$("#sc-us"), them=$("#sc-them"), maps=$("#maps"), ver=$("#verdict"), ended=false;
-    function words(){ var l=document.documentElement.lang||"en"; return {won:{en:"won",fr:"gagnée",es:"ganada"}[l], vic:{en:"Victory!",fr:"Victoire !",es:"¡Victoria!"}[l], def:{en:"Defeat",fr:"Défaite",es:"Derrota"}[l], draw:{en:"Draw",fr:"Égalité",es:"Empate"}[l]}; }
+    function words(){ var l=document.documentElement.lang||"en", g=function(o){ return o[l]||o.en; }; return {won:g({en:"won",fr:"gagnée",es:"ganada",pt:"ganho",ar:"فوز",it:"vinta"}), vic:g({en:"Victory!",fr:"Victoire !",es:"¡Victoria!",pt:"Vitória!",ar:"انتصار!",it:"Vittoria!"}), def:g({en:"Defeat",fr:"Défaite",es:"Derrota",pt:"Derrota",ar:"هزيمة",it:"Sconfitta"}), draw:g({en:"Draw",fr:"Égalité",es:"Empate",pt:"Empate",ar:"تعادل",it:"Pareggio"})}; }
     $$("[data-act]").forEach(function(b){ b.onclick=function(){
       if(!us) return; var a=b.getAttribute("data-act"), u=+us.textContent, t=+them.textContent;
       if(a==="end"){ var w=words(); ver.textContent=u>t?w.vic:(u<t?w.def:w.draw); ver.style.color=u>=t?"":"#F87171"; ended=true; return; }
@@ -137,18 +139,7 @@
     $$("[data-vote]").forEach(function(b){ b.onclick=function(){ var v=b.getAttribute("data-vote"); if(v==="shuffle"){ var ins=P.filter(function(p){ return vote[p]==="in"||vote[p]==="maybe"; }); for(var i=ins.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), tmp=ins[i]; ins[i]=ins[j]; ins[j]=tmp; } P=ins.concat(P.filter(function(p){ return ins.indexOf(p)<0; })); } else { vote.AmZz=v; } draw(); }; });
     draw();
     /* captures du dashboard */
-    $$(".stab").forEach(function(b){ b.onclick=function(){ var k=b.getAttribute("data-shot"); $$(".stab").forEach(function(x){ x.classList.toggle("on",x===b); }); $$(".shot").forEach(function(i){ i.classList.toggle("on",i.getAttribute("data-shot")===k); }); }; });
-    /* chiffres + bandeau de serveurs */
-    var sc=$("#s-cmds"); if(sc) sc.textContent=(window.CMDS||[]).length||"60+";
-    if(C.servers && C.servers.length){ var mq=$("#marq"), tr=$("#marq-track"); if(mq&&tr){ for(var r=0;r<3;r++) C.servers.forEach(function(n){ var s=document.createElement("span"); s.textContent=n; tr.appendChild(s); }); mq.style.display=""; } }
-    var sv=$("#s-servers");
-    if(sv){
-      if(!api){ sv.parentNode.style.display="none"; $("#s-people-box").style.display="none"; }
-      else fetch(api+"/api/stats").then(function(r){return r.json();}).then(function(d){
-        var run=function(){ countUp(sv,d.servers||0); if(d.people>0) countUp($("#s-people"),d.people); else $("#s-people-box").style.display="none"; };
-        if("IntersectionObserver" in window){ var o=new IntersectionObserver(function(e){ if(e[0].isIntersecting){ run(); o.disconnect(); } },{threshold:.3}); o.observe($("#stats")); } else run();
-      }).catch(function(){ sv.parentNode.style.display="none"; $("#s-people-box").style.display="none"; });
-    }
+    $$(".dt").forEach(function(b){ b.onclick=function(){ var k=b.getAttribute("data-shot"); $$(".dt").forEach(function(x){ x.classList.toggle("on",x===b); }); $$(".shot").forEach(function(i){ i.classList.toggle("on",i.getAttribute("data-shot")===k); }); }; });
     /* page statut */
     var card=$("#stcard");
     if(card){
@@ -166,3 +157,79 @@
   }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init); else init();
 })();
+
+/* ===== roue du jour (page d'accueil) : le tirage est fait par le serveur du bot, la page ne fait que l'animer ===== */
+(function(){
+  var C=window.GUARDIX||{}, api=C.api?C.api.replace(/\/$/,""):"", KEY="gxw", N=12;
+  var W={
+    en:{login:"Sign in with Discord to spin the wheel.",btn:"Sign in with Discord",spin:"Spin the wheel",go:"Good luck…",lose:"Not this time. Come back tomorrow!",next:"Next spin in",young:"Your Discord account must be at least 14 days old.",err:"The wheel is not available right now. Try again later.",win:"You won 1 month of Premium!",claim:"Claim my prize"},
+    fr:{login:"Connecte-toi à Discord pour lancer la roue.",btn:"Se connecter à Discord",spin:"Tourner la roue",go:"Bonne chance…",lose:"Pas cette fois. Reviens demain !",next:"Prochain tour dans",young:"Ton compte Discord doit avoir au moins 14 jours.",err:"La roue n'est pas disponible pour le moment. Réessaie plus tard.",win:"Tu gagnes 1 mois de Premium !",claim:"Récupérer mon lot"},
+    es:{login:"Inicia sesión con Discord para girar la ruleta.",btn:"Entrar con Discord",spin:"Girar la ruleta",go:"Suerte…",lose:"Esta vez no. ¡Vuelve mañana!",next:"Próximo giro en",young:"Tu cuenta de Discord debe tener al menos 14 días.",err:"La ruleta no está disponible ahora. Inténtalo más tarde.",win:"¡Ganas 1 mes de Premium!",claim:"Reclamar mi premio"},
+    pt:{login:"Entra com o Discord para girar a roda.",btn:"Entrar com o Discord",spin:"Girar a roda",go:"Boa sorte…",lose:"Desta vez não. Volta amanhã!",next:"Próxima volta em",young:"A tua conta Discord deve ter pelo menos 14 dias.",err:"A roda não está disponível agora. Tenta mais tarde.",win:"Ganhaste 1 mês de Premium!",claim:"Receber o prémio"},
+    ar:{login:"سجّل الدخول بديسكورد لتدوير العجلة.",btn:"الدخول بديسكورد",spin:"أدر العجلة",go:"حظًا موفقًا…",lose:"ليس هذه المرة. عُد غدًا!",next:"الدورة التالية بعد",young:"يجب أن يكون عمر حسابك على ديسكورد 14 يومًا على الأقل.",err:"العجلة غير متاحة الآن. حاول لاحقًا.",win:"ربحت شهرًا من Premium!",claim:"استلم جائزتي"},
+    it:{login:"Accedi con Discord per girare la ruota.",btn:"Accedi con Discord",spin:"Gira la ruota",go:"Buona fortuna…",lose:"Non stavolta. Torna domani!",next:"Prossimo giro tra",young:"Il tuo account Discord deve avere almeno 14 giorni.",err:"La ruota non è disponibile ora. Riprova più tardi.",win:"Hai vinto 1 mese di Premium!",claim:"Ritira il premio"}};
+  function t(k){ return (W[document.documentElement.lang]||W.en)[k]; }
+  function read(){ try{ var v=localStorage.getItem(KEY)||"", e=+((v.split(":")[2]||"").split(".")[0]); if(e*1000>Date.now()) return v; localStorage.removeItem(KEY); }catch(x){} return ""; }
+  function drop(){ token=""; try{ localStorage.removeItem(KEY); }catch(x){} }
+  var token="", back=false, m=/^#wheel=(wheel:\d+:\d+\.[0-9a-f]{64})$/.exec(decodeURIComponent(location.hash||""));
+  if(m){ token=m[1]; back=true; try{ localStorage.setItem(KEY,token); }catch(x){} history.replaceState(null,"",location.pathname+"#wheel"); } else token=read();   // le jeton ne reste pas dans l'adresse
+  function init(){
+    var svg=document.getElementById("w-svg"), btn=document.getElementById("w-btn"), msg=document.getElementById("w-msg"), note=document.getElementById("w-note"), sec=document.getElementById("wheel");
+    if(!svg) return; if(!api){ sec.style.display="none"; return; }
+    var idle=btn.innerHTML, state="idle", until=0, lost=false, rot=0, timer=null;
+    var col=["#1E6FD9","#17408F","#2B83E8","#0F2E6E"], ic=["💎","🍀","⭐","🎯","✨","🌙","🔥","🍀","⭐","🎯","✨","🌙"], h="";
+    for(var i=0;i<N;i++){ var a=(i-.5)*2*Math.PI/N-Math.PI/2, b=a+2*Math.PI/N; h+='<path d="M0 0L'+(94*Math.cos(a)).toFixed(2)+' '+(94*Math.sin(a)).toFixed(2)+'A94 94 0 0 1 '+(94*Math.cos(b)).toFixed(2)+' '+(94*Math.sin(b)).toFixed(2)+'Z" fill="'+(i?col[i%4]:"#FFC800")+'" stroke="rgba(255,255,255,.45)"/><text transform="rotate('+(i*360/N)+') translate(0 -68)" text-anchor="middle" dominant-baseline="central" font-size="17">'+ic[i]+'</text>'; }
+    svg.innerHTML='<g id="w-rot">'+h+'</g><circle r="95" fill="none" stroke="#FFC800" stroke-width="4"/><circle r="17" fill="#0A1128" stroke="#FFC800" stroke-width="3"/><text text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="800" fill="#fff">GX</text>';
+    var g=document.getElementById("w-rot");
+    function left(){ var s=Math.max(0,Math.round(until-Date.now()/1000)); return [s/3600|0,(s%3600)/60|0,s%60].map(function(n){ return (n<10?"0":"")+n; }).join(":"); }
+    function paint(){
+      clearInterval(timer); btn.disabled=state==="wait"||state==="done"||state==="young";
+      if(state==="idle") btn.innerHTML=idle; else btn.textContent=state==="login"?t("btn"):state==="won"?t("claim"):t("spin");
+      msg.textContent=state==="login"?t("login"):state==="wait"?t("go"):state==="young"?t("young"):state==="err"?t("err"):state==="won"?t("win"):"";
+      if(state==="done"){ var b=document.createElement("b"); msg.textContent=(lost?t("lose")+" ":"")+t("next")+" "; msg.appendChild(b);
+        var tick=function(){ b.textContent=left(); if(until<=Date.now()/1000){ state="idle"; lost=false; paint(); } }; tick(); if(state==="done") timer=setInterval(tick,1000); }
+    }
+    function call(path,post){ return fetch(api+path,{method:post?"POST":"GET",credentials:"omit",cache:"no-store",headers:token?{Authorization:"Bearer "+token}:{}}).then(function(r){ return r.json().then(function(j){ j.status=r.status; return j; }); }); }
+    function status(){ return call("/api/wheel").then(function(j){
+        if(j.live) note.style.display="none";   // Premium lancé : les lots existent
+        if(j.status===401){ drop(); if(back) state="login"; }
+        else if(j.status!==200) state="err";
+        else if(j.has_prize) state="won"; else if(!j.old_enough) state="young"; else if(j.spun_today){ state="done"; until=j.next_reset; }
+        paint(); }); }
+    function turn(win){ return new Promise(function(ok){
+        var slice=win?0:1+Math.floor(Math.random()*(N-1)), slow=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches, ms=slow?900:5200;
+        rot+=(slow?1:6)*360+((360-slice*360/N-rot%360)%360+360)%360; g.style.transition="transform "+ms+"ms cubic-bezier(.12,.72,.12,1)"; g.style.transform="rotate("+rot+"deg)"; setTimeout(ok,ms+60); }); }
+    btn.onclick=function(){
+      if(state==="won"){ location.href=api+"/wheel"; return; }
+      if(state==="login"){ location.href=api+"/auth/login?next=site"; return; }
+      if(!token){ state="login"; paint(); return; }
+      state="wait"; paint();
+      call("/api/wheel/spin",true).then(function(j){
+        if(j.status===401){ drop(); state="login"; paint(); return; }
+        if(j.status===403){ state="young"; paint(); return; }
+        if(j.status===429){ state="done"; until=j.next_reset; paint(); return; }
+        if(j.status!==200) throw 0;
+        return turn(j.win).then(function(){ until=j.next_reset; lost=!j.win; state=j.win?"won":"done"; paint(); });
+      }).catch(function(){ state="err"; paint(); });
+    };
+    new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+    status().catch(function(){});   // serveur injoignable : le message n'apparaît que si la personne essaie de jouer
+    if(back) setTimeout(function(){ sec.scrollIntoView({block:"center"}); },150);
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init); else init();
+})();
+
+/* ===== recherche dans la FAQ ===== */
+document.addEventListener("DOMContentLoaded",function(){
+  var q=document.getElementById("fq"), none=document.getElementById("fq-none"); if(!q) return;
+  function norm(s){ return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); }
+  function run(){
+    var l=document.documentElement.lang||"en", w=norm(q.value).split(/\s+/).filter(Boolean), n=0;
+    q.placeholder=q.getAttribute("data-ph-"+l)||q.getAttribute("data-ph-en");
+    document.querySelectorAll("#faq details").forEach(function(d){
+      var txt=""; d.querySelectorAll('[lang="'+l+'"]').forEach(function(e){ txt+=" "+e.textContent; }); txt=norm(txt);
+      var ok=w.every(function(x){ return txt.indexOf(x)>-1; }); d.style.display=ok?"":"none"; if(ok) n++; });
+    none.hidden=n>0;
+  }
+  q.oninput=run; new MutationObserver(run).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]}); run();
+});
